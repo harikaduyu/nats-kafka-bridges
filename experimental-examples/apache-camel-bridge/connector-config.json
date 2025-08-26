@@ -1,0 +1,15 @@
+{
+  "name": "nats-to-kafka-connector",
+  "config": {
+    "connector.class": "org.apache.camel.kafkaconnector.natssource.CamelNatssourceSourceConnector",
+    "tasks.max": "1",
+    "camel.kamelet.nats-source.servers": "nats://nats-server:4222",
+    "camel.kamelet.nats-source.topic": "sensor.readings",
+    "kafka.topic": "sensor_readings_camel",
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter.schemas.enable": "false"
+  }
+}
+

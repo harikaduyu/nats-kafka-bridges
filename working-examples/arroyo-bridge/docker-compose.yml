@@ -1,0 +1,99 @@
+services:
+  # NATS Jetstream Server
+  nats:
+    image: nats:latest
+    container_name: nats-server
+    command: -js -m 8222
+    ports:
+      - "14222:4222"
+      - "18222:8222"
+    volumes:
+      - nats-data:/data
+
+  # NATS Stream Initializer
+  nats-stream-init:
+    image: nats:latest
+    container_name: nats-stream-init
+    command: sh -c "sleep 5 && nats stream add sensor-stream --subjects 'sensor.*' --storage file --replicas 1 --retention limits --max-msgs-per-subject 1000 --max-age 24h --max-bytes 1GB --server nats-server:4222 --defaults"
+    depends_on:
+      - nats
+    restart: "no"
+
+  # Redpanda Kafka Cluster
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: redpanda
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --overprovisioned
+      - --node-id 0
+      - --kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:29092,OUTSIDE://localhost:9092
+    ports:
+      - "19092:9092"
+      - "29092:29092"
+
+  # Arroyo Pipeline Server
+  arroyo:
+    image: ghcr.io/arroyosystems/arroyo:latest
+    container_name: arroyo-server
+    command: cluster
+    ports:
+      - "5114:5114"
+      - "5115:5115"
+      - "5116:5116"
+      - "5117:5117"
+    environment:
+      - ARROYO_DATABASE_URL=postgresql://arroyo:arroyo@postgres:5432/arroyo
+      - ARROYO_WEB_HOST=0.0.0.0
+    depends_on:
+      - postgres
+      - nats
+      - redpanda
+
+  # Arroyo Pipeline Runner (runs inside Docker network)
+  arroyo-runner:
+    image: ghcr.io/arroyosystems/arroyo:latest
+    container_name: arroyo-runner
+    command: run --name "nats-to-kafka-bridge" --parallelism 1 /pipeline.sql
+    volumes:
+      - ./pipeline.sql:/pipeline.sql:ro
+    environment:
+      - ARROYO_DATABASE_URL=postgresql://arroyo:arroyo@postgres:5432/arroyo
+    depends_on:
+      - arroyo
+      - nats
+      - redpanda
+      - nats-stream-init
+    restart: unless-stopped
+
+  # PostgreSQL for Arroyo metadata
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    environment:
+      - POSTGRES_DB=arroyo
+      - POSTGRES_USER=arroyo
+      - POSTGRES_PASSWORD=arroyo
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "15432:5432"
+
+  # Kafka UI for monitoring
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "18084:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=redpanda:29092
+    depends_on:
+      - redpanda
+
+volumes:
+  nats-data:
+  postgres-data:

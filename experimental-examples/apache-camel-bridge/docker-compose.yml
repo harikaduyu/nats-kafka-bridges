@@ -1,0 +1,67 @@
+services:
+  # NATS Jetstream Server
+  nats:
+    image: nats:latest
+    container_name: nats-server
+    command: -js -m 8222
+    ports:
+      - "14222:4222"
+      - "18222:8222"
+    volumes:
+      - nats-data:/data
+
+  # Redpanda Kafka Cluster
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: redpanda
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --overprovisioned
+      - --node-id 0
+      - --kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:29092,OUTSIDE://localhost:9092
+    ports:
+      - "19092:9092"
+      - "29092:29092"
+
+  # Apache Camel Kafka Connect Worker
+  camel-connect:
+    image: confluentinc/cp-kafka-connect:8.0.0
+    container_name: camel-kafka-connect
+    ports:
+      - "18083:8083"
+    environment:
+      - CONNECT_BOOTSTRAP_SERVERS=redpanda:29092
+      - CONNECT_GROUP_ID=camel-nats-kafka-connect-group
+      - CONNECT_CONFIG_STORAGE_TOPIC=_kafka-connect-configs
+      - CONNECT_OFFSET_STORAGE_TOPIC=_kafka-connect-offsets
+      - CONNECT_STATUS_STORAGE_TOPIC=_kafka-connect-status
+      - CONNECT_KEY_CONVERTER=org.apache.kafka.connect.storage.StringConverter
+      - CONNECT_VALUE_CONVERTER=org.apache.kafka.connect.storage.StringConverter
+      - CONNECT_INTERNAL_KEY_CONVERTER=org.apache.kafka.connect.json.JsonConverter
+      - CONNECT_INTERNAL_VALUE_CONVERTER=org.apache.kafka.connect.json.JsonConverter
+      - CONNECT_REST_ADVERTISED_HOST_NAME=camel-connect
+      - CONNECT_PLUGIN_PATH=/usr/share/java,/usr/local/share/kafka/plugins
+      - CONNECT_LOG4J_ROOT_LOGLEVEL=INFO
+      - CONNECT_LOG4J_LOGGERS=org.apache.kafka.connect.runtime.rest=WARN,org.eclipse.jetty.server=WARN
+    volumes:
+      - ./plugins:/usr/local/share/kafka/plugins
+    depends_on:
+      - redpanda
+
+  # Kafka UI for monitoring
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "18084:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=redpanda:29092
+    depends_on:
+      - redpanda
+
+volumes:
+  nats-data:

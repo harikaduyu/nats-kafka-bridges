@@ -1,0 +1,53 @@
+services:
+  # NATS Jetstream Server
+  nats:
+    image: nats:latest
+    container_name: nats-server
+    command: -js -m 8222
+    ports:
+      - "14222:4222"
+      - "18222:8222"
+    volumes:
+      - nats-data:/data
+
+  # Redpanda Kafka Cluster
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: redpanda
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --overprovisioned
+      - --node-id 0
+      - --kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:29092,OUTSIDE://localhost:9092
+    ports:
+      - "19092:9092"
+      - "29092:29092"
+
+  # NATS-Kafka Bridge (NATS-IO official bridge)
+  nats-kafka-bridge:
+    image: natsio/nats-kafka:latest
+    container_name: nats-kafka-bridge
+    command: ["-c", "/etc/nats-kafka-bridge/nats-kafka-bridge.conf"]
+    volumes:
+      - ./nats-kafka-bridge.conf:/etc/nats-kafka-bridge/nats-kafka-bridge.conf
+    depends_on:
+      - nats
+      - redpanda
+
+  # Kafka UI for monitoring
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "18080:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=redpanda:29092
+    depends_on:
+      - redpanda
+
+volumes:
+  nats-data:

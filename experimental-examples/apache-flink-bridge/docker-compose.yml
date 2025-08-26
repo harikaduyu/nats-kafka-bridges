@@ -1,0 +1,79 @@
+services:
+  # Build container for Flink application
+  flink-builder:
+    image: maven:3.9.4-eclipse-temurin-11
+    container_name: flink-builder
+    volumes:
+      - ./flink-bridge:/workspace
+      - flink-jar:/workspace/target
+    working_dir: /workspace
+    command: mvn package -DskipTests
+    profiles:
+      - build
+
+  # NATS Jetstream Server
+  nats:
+    image: nats:latest
+    container_name: nats-server
+    command: -js -m 8222
+    ports:
+      - "14222:4222"
+      - "18222:8222"
+    volumes:
+      - nats-data:/data
+
+  # NATS Stream Initializer
+  nats-stream-init:
+    image: nats:latest
+    container_name: nats-stream-init
+    command: sh -c "sleep 5 && nats stream add sensor-stream --subjects 'sensor.*' --storage file --replicas 1 --retention limits --max-msgs-per-subject 1000 --max-age 24h --max-bytes 1GB --server nats-server:4222 --defaults"
+    depends_on:
+      - nats
+    restart: "no"
+
+  # Redpanda Kafka Cluster
+  redpanda:
+    image: docker.redpanda.com/redpandadata/redpanda:latest
+    container_name: redpanda
+    command:
+      - redpanda
+      - start
+      - --smp 1
+      - --overprovisioned
+      - --node-id 0
+      - --kafka-addr PLAINTEXT://0.0.0.0:29092,OUTSIDE://0.0.0.0:9092
+      - --advertise-kafka-addr PLAINTEXT://redpanda:29092,OUTSIDE://localhost:9092
+    ports:
+      - "19092:9092"
+      - "29092:29092"
+
+  # Apache Flink (standalone session)
+  flink:
+    image: apache/flink:1.18.1
+    container_name: flink
+    command: standalone-session
+    ports:
+      - "18081:8081"
+    environment:
+      - FLINK_PROPERTIES=jobmanager.rpc.address:flink;jobmanager.bind-host:0.0.0.0;rest.bind-address:0.0.0.0;jobmanager.rpc.port:6123;taskmanager.numberOfTaskSlots:2
+    volumes:
+      - flink-jar:/opt/flink/usrlib
+    depends_on:
+      - nats
+      - redpanda
+
+  # Kafka UI for monitoring
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    ports:
+      - "18084:8080"
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=redpanda:29092
+    depends_on:
+      - redpanda
+
+volumes:
+  nats-data:
+  flink-jar:
