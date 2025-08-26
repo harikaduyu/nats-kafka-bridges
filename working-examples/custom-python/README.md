@@ -1,12 +1,12 @@
-# Working NATS to Kafka Bridge
+# Custom Python NATS to Kafka Bridge
 
-This is the **recommended starting point** - a clean, working implementation of a NATS to Kafka bridge.
+A lightweight, custom implementation of a NATS to Kafka bridge using Python. This is ideal for scenarios requiring custom logic or when you need full control over the bridging process.
 
 ## Quick Start
 
 1. **Start services**:
    ```bash
-   ./start.sh
+   make up
    ```
 
 2. **Test the setup**:
@@ -21,9 +21,9 @@ This is the **recommended starting point** - a clean, working implementation of 
 
 ## What's Included
 
-- **NATS Server**: Low-latency messaging (port 14222)
+- **NATS JetStream**: Low-latency messaging with persistence (port 14222)
 - **Redpanda Kafka**: Durable data storage (port 19092)
-- **Python Bridge**: Forwards messages from NATS to Kafka
+- **Python Bridge**: Custom Python application forwarding messages from NATS to Kafka
 - **Kafka UI**: Web interface for monitoring (port 18084)
 
 ## Message Flow
@@ -40,8 +40,22 @@ Sensor Data → NATS (sensor.readings) → Python Bridge → Kafka (sensor_readi
 ## Cleanup
 
 ```bash
-docker-compose down
-docker volume rm nats2kafka_nats-data
+make down
 ```
 
-This setup demonstrates the core concept: using NATS for low-latency edge messaging and Kafka for durable data storage.
+## Features
+
+- **Custom Logic**: Full control over message processing and transformation
+- **Lightweight**: Minimal resource footprint
+- **Easy to Extend**: Simple Python codebase for custom requirements
+- **Docker Ready**: Containerized for easy deployment
+- **Automated Testing**: Complete test suite with Makefile
+
+## Use Cases
+
+- Custom message transformation
+- Business logic integration
+- Prototyping and experimentation
+- Specific integration requirements
+
+This setup demonstrates the core concept: using NATS for low-latency edge messaging and Kafka for durable data storage, with custom processing logic in between.

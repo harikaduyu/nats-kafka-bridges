@@ -1,6 +1,6 @@
-# Apache Flink NATS to Kafka Bridge
+# Apache Flink NATS to Kafka Bridge (Experimental - Not Working)
 
-A streaming bridge that transfers messages from NATS to Kafka using Apache Flink, with real-time data transformation and enrichment.
+⚠️ **EXPERIMENTAL**: This setup attempts to use Apache Flink to bridge messages from NATS to Kafka, but it is **not currently working**. This is included for educational purposes and troubleshooting reference.
 
 ## Architecture
 
@@ -27,8 +27,9 @@ NATS (sensor.readings) → Apache Flink → Kafka (sensor_readings_flink)
 
 ### Prerequisites
 
-- Docker and Docker Compose
+- Docker and Docker Compose (or podman)
 - NATS CLI (for sending test messages)
+- **Note**: This example is experimental and may not work as expected
 
 **Note**: Maven is no longer required on the host system as the Flink application is built inside a Docker container.
 
@@ -184,6 +185,12 @@ To modify the data transformation logic, edit the `MessageEnricher` class in `Na
 | **Scalability** | Horizontal scaling | Auto-scaling | Limited |
 | **Complexity** | Medium | Low | Low |
 | **Performance** | High | High | Medium |
+
+## Known Issues
+
+- Docker networking issues between Flink JobManager and TaskManager
+- JAR file manifest problems with standalone-job mode
+- Complex setup compared to simpler alternatives
 
 ## License
 

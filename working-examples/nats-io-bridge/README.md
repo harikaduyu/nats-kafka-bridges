@@ -1,19 +1,20 @@
 # NATS-IO Bridge Setup
 
-This setup uses the official NATS-IO NATS to Kafka bridge.
+This setup uses the official NATS-IO NATS to Kafka bridge - a production-ready solution maintained by the NATS team.
 
 ## Architecture
 
-- **NATS Jetstream**: Low-latency messaging (port 4222)
-- **Redpanda Kafka**: Durable data storage (port 9092)
+- **NATS JetStream**: Low-latency messaging with persistence (port 14222)
+- **Redpanda Kafka**: Durable data storage (port 19092)
 - **NATS-IO Bridge**: Official bridge from NATS team
-- **Kafka UI**: Web interface for monitoring (port 8080)
+- **Kafka UI**: Web interface for monitoring (port 18080)
 
 ## Quick Start
 
 ### Prerequisites
-- Docker and Docker Compose
+- Docker and Docker Compose (or podman)
 - NATS CLI (`nats` command)
+- Make (for automation)
 
 ### Setup
 
@@ -36,7 +37,7 @@ This setup uses the official NATS-IO NATS to Kafka bridge.
 
 | Service | URL | Description |
 |---------|-----|-------------|
-| NATS | localhost:14222 | NATS server |
+| NATS | localhost:14222 | NATS JetStream server |
 | NATS Monitoring | http://localhost:18222 | NATS monitoring UI |
 | Kafka | localhost:19092 | Kafka broker |
 | Kafka UI | http://localhost:18080 | Kafka management UI |
@@ -68,14 +69,22 @@ make test
 
 ## Monitoring
 
-- **Kafka UI**: http://localhost:8080
-- **NATS Monitoring**: http://localhost:8222
+- **Kafka UI**: http://localhost:18080
+- **NATS Monitoring**: http://localhost:18222
 
 ## Cleanup
 
 ```bash
 make down
 ```
+
+## Features
+
+- **Production Ready**: Official NATS-IO bridge implementation
+- **Kubernetes Native**: Designed for cloud-native deployments
+- **Lightweight**: Minimal resource footprint
+- **Reliable**: Production-tested bridge implementation
+- **Automated Testing**: Complete test suite with Makefile
 
 ## How It Works
 

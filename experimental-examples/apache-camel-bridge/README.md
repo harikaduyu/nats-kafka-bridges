@@ -1,6 +1,6 @@
-# Apache Camel Bridge Setup
+# Apache Camel Bridge Setup (Experimental - Not Working)
 
-This setup uses Apache Camel Kafka Connect to bridge messages from NATS to Kafka.
+⚠️ **EXPERIMENTAL**: This setup attempts to use Apache Camel Kafka Connect to bridge messages from NATS to Kafka, but it is **not currently working**. This is included for educational purposes and troubleshooting reference.
 
 ## Architecture
 
@@ -12,9 +12,10 @@ This setup uses Apache Camel Kafka Connect to bridge messages from NATS to Kafka
 ## Quick Start
 
 ### Prerequisites
-- Docker and Docker Compose
+- Docker and Docker Compose (or podman)
 - NATS CLI (`nats` command)
 - Internet connection (for downloading plugins)
+- **Note**: This example is experimental and may not work as expected
 
 ### Setup
 
@@ -133,5 +134,5 @@ docker logs camel-kafka-connect
 curl -X POST http://localhost:18083/connectors/nats-to-kafka-connector/restart
 ```
 
-This setup demonstrates using Apache Camel Kafka Connect for enterprise-grade message bridging from NATS to Kafka.
+This setup demonstrates using Apache Camel Kafka Connect for enterprise-grade message bridging from NATS to Kafka. However, this implementation is experimental and may require additional configuration or troubleshooting to work properly.
 
